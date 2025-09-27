@@ -1,0 +1,65 @@
+services:
+  # Config servers
+  configsvr1:
+    image: mongo:7
+    container_name: configsvr1_ctn
+    command: mongod --configsvr --replSet configReplSet --port 27019 --bind_ip_all
+    ports:
+      - "27019:27019"
+    volumes:
+      - configsvr1:/data/db
+
+  configsvr2:
+    image: mongo:7
+    container_name: configsvr2_ctn
+    command: mongod --configsvr --replSet configReplSet --port 27019 --bind_ip_all
+    volumes:
+      - configsvr2:/data/db
+
+  configsvr3:
+    image: mongo:7
+    container_name: configsvr3_ctn
+    command: mongod --configsvr --replSet configReplSet --port 27019 --bind_ip_all
+    volumes:
+      - configsvr3:/data/db
+
+  # Shards
+  shard1:
+    image: mongo:7
+    container_name: shard1_ctn
+    command: mongod --shardsvr --replSet shard1ReplSet --port 27018 --bind_ip_all
+    ports:
+      - "27018:27018"
+    volumes:
+      - shard1:/data/db
+
+  shard2:
+    image: mongo:7
+    container_name: shard2_ctn
+    command: mongod --shardsvr --replSet shard2ReplSet --port 27018 --bind_ip_all
+    volumes:
+      - shard2:/data/db
+
+  # Mongos router
+  mongos:
+    image: mongo:7
+    container_name: mongos_ctn
+    command: >
+      mongos --configdb configReplSet/configsvr1:27019,configsvr2:27019,configsvr3:27019
+             --bind_ip_all --port 27017
+    ports:
+      - "27017:27017"
+    depends_on:
+      - configsvr1
+      - configsvr2
+      - configsvr3
+      - shard1
+      - shard2
+
+volumes:
+  mongo_data:
+  configsvr1:
+  configsvr2:
+  configsvr3:
+  shard1:
+  shard2:
